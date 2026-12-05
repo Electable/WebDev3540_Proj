@@ -10,22 +10,23 @@ require_once __DIR__ . '/config.php';
 
 // --- PHP: guests are redirected to sign-in; $uid / $pdo used throughout ---
 $me  = require_login();
-$uid = (int)$me['UserID'];
+$uid = (string)$me['UserID'];
 $pdo = db();
 
 // ==============================================================
 // FUNC: load_profile()
 // Loads the user plus their Customers / EventOrganizers row in one query
 // ==============================================================
-function load_profile(PDO $pdo, int $uid): array {
+function load_profile(PDO $pdo, string $uid): array {
     $st = $pdo->prepare(
-        'SELECT u.UserID, u.Username, u.Email, u.Phone, u.City, u.ProfileImg, u.NotificationType, u.Role, u.RecordDateTime,
-                c.BillingAddress, c.PostalCode,
-                o.OrganizationName, o.BusinessEmail, o.BusinessPhone, o.Description, o.VerificationStatus
-         FROM Users u
-         LEFT JOIN Customers c ON c.UserID = u.UserID
-         LEFT JOIN EventOrganizers o ON o.UserID = u.UserID
-         WHERE u.UserID = ?');
+        'SELECT u.user_id AS UserID, u.username AS Username, u.email AS Email, u.phone AS Phone, u.city AS City, u.profile_img AS ProfileImg,
+                u.notification_type AS NotificationType, CASE u.user_type WHEN \'Organiser\' THEN \'Organizer\' ELSE u.user_type END AS Role, u.record_datetime AS RecordDateTime,
+                c.billing_address AS BillingAddress, c.postal_code AS PostalCode,
+                o.organization_name AS OrganizationName, o.business_email AS BusinessEmail, o.business_phone AS BusinessPhone, o.description AS Description, o.verification_status AS VerificationStatus
+         FROM users u
+         LEFT JOIN customers c ON c.user_id = u.user_id
+         LEFT JOIN event_organizers o ON o.user_id = u.user_id
+         WHERE u.user_id = ?');
     $st->execute([$uid]);
     return $st->fetch();
 }
@@ -104,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // --- PHP: uniqueness - username and email must not belong to someone else ---
     if (!isset($errs['username']) || !isset($errs['email'])) {
-        $st = $pdo->prepare('SELECT Username, Email FROM Users WHERE (Username = ? OR Email = ?) AND UserID <> ?');
+        $st = $pdo->prepare('SELECT username AS Username, email AS Email FROM users WHERE (username = ? OR email = ?) AND user_id <> ?');
         $st->execute([$username, $email, $uid]);
         foreach ($st->fetchAll() as $o) {
             if (strcasecmp($o['Username'], $username) === 0) $errs['username'] = 'That username is taken.';
@@ -134,17 +135,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // --- PHP: save everything in one transaction (update Users, then upsert Customers / EventOrganizers) ---
     try {
         $pdo->beginTransaction();
-        $pdo->prepare('UPDATE Users SET Username=?, Email=?, Phone=?, City=?, NotificationType=?, ProfileImg=? WHERE UserID=?')
+        $pdo->prepare('UPDATE users SET username=?, email=?, phone=?, city=?, notification_type=?, profile_img=? WHERE user_id=?')
             ->execute([$username, $email, $nul($phone), $nul($city), $notif, $newImg, $uid]);
 
         if ($role === 'Customer') {
-            $pdo->prepare('INSERT INTO Customers (UserID, BillingAddress, PostalCode, RecordDateTime, CreatedBy) VALUES (?, ?, ?, NOW(), ?)
-                           ON DUPLICATE KEY UPDATE BillingAddress = VALUES(BillingAddress), PostalCode = VALUES(PostalCode)')
+            $pdo->prepare('INSERT INTO customers (user_id, billing_address, postal_code, record_datetime, created_by) VALUES (?, ?, ?, NOW(), ?)
+                           ON DUPLICATE KEY UPDATE billing_address = VALUES(billing_address), postal_code = VALUES(postal_code)')
                 ->execute([$uid, $nul($billing), $nul($postal), $uid]);
         } elseif ($role === 'Organizer') {
-            $pdo->prepare('INSERT INTO EventOrganizers (UserID, OrganizationName, BusinessEmail, BusinessPhone, Description, RecordDateTime, CreatedBy) VALUES (?, ?, ?, ?, ?, NOW(), ?)
-                           ON DUPLICATE KEY UPDATE OrganizationName = VALUES(OrganizationName), BusinessEmail = VALUES(BusinessEmail),
-                                                   BusinessPhone = VALUES(BusinessPhone), Description = VALUES(Description)')
+            $pdo->prepare('INSERT INTO event_organizers (user_id, organization_name, business_email, business_phone, description, record_datetime, created_by) VALUES (?, ?, ?, ?, ?, NOW(), ?)
+                           ON DUPLICATE KEY UPDATE organization_name = VALUES(organization_name), business_email = VALUES(business_email),
+                                                   business_phone = VALUES(business_phone), description = VALUES(description)')
                 ->execute([$uid, $nul($org), $nul($bEmail), $nul($bPhone), $nul($desc), $uid]);
         }
         $pdo->commit();
@@ -183,7 +184,7 @@ $isOrganizer = $profile['role'] === 'Organizer';
 <title>Profile</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Inter:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <style>
 
   /* --- CSS: DESIGN TOKENS --- */
@@ -193,7 +194,7 @@ $isOrganizer = $profile['role'] === 'Organizer';
     --muted: #333;
     --error: #a1221c;
     --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+    --serif: Gloock, Georgia, "Times New Roman", serif;
   }
 
   /* --- CSS: BASE / RESET --- */
@@ -389,6 +390,7 @@ textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 textarea::placeholder{color:#777}
 .section-title{font-size:12px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:26px 0 12px;padding-top:16px;border-top:1px solid rgba(0,0,0,.18)}
 </style>
+<link rel="icon" type="image/svg+xml" href="../Images/brand/logo-mark.svg">
 </head>
 <body>
 

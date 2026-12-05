@@ -1,0 +1,13 @@
+# operating-system and editor junk
+Thumbs.db
+.DS_Store
+desktop.ini
+*~
+# temporary files
+*.tmp
+*.bak
+*.log
+*.tar
+# anything starting _tmp or tmp_ is a scratch file
+_tmp*
+tmp_*

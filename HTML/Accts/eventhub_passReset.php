@@ -6,6 +6,7 @@
 // Step 2 (?token=... in the link): applies the stored password, so only the real email owner can change it.
 // Search tags used below: SECTION:, PHP:, CSS:, HTML:, JS:
 // ==============================================================
+$EH_MODE = 'Guest';   // ADDED by Moses: sign-in / sign-up / reset always use the not-signed-in session, so the form shows even if another role is signed in
 require_once __DIR__ . '/config.php';
 
 // ==============================================================
@@ -25,13 +26,13 @@ $old     = '';
 // ==============================================================
 if (isset($_GET['token'])) {
     $hash = hash('sha256', (string)$_GET['token']);
-    $st = db()->prepare('SELECT ResetID, UserID, NewPasswordHash FROM PasswordResets WHERE TokenHash = ? AND UsedAt IS NULL AND ExpiresAt > NOW()');
+    $st = db()->prepare('SELECT reset_id AS ResetID, user_id AS UserID, new_password_hash AS NewPasswordHash FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()');
     $st->execute([$hash]);
     if ($row = $st->fetch()) {
         $pdo = db();
         $pdo->beginTransaction();
-        $pdo->prepare('UPDATE Users SET PasswordHash = ? WHERE UserID = ?')->execute([$row['NewPasswordHash'], $row['UserID']]);
-        $pdo->prepare('UPDATE PasswordResets SET UsedAt = NOW() WHERE UserID = ? AND UsedAt IS NULL')->execute([$row['UserID']]);
+        $pdo->prepare('UPDATE users SET password_hash = ? WHERE user_id = ?')->execute([$row['NewPasswordHash'], $row['UserID']]);
+        $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL')->execute([$row['UserID']]);
         $pdo->commit();
         flash_set('Your password has been updated. Sign in with your new password.');
         redirect('eventhub_signIn.php');
@@ -66,8 +67,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($u && $u['IsActive']) {
                 $token = bin2hex(random_bytes(32));
                 $pdo = db();
-                $pdo->prepare('DELETE FROM PasswordResets WHERE UserID = ? AND UsedAt IS NULL')->execute([$u['UserID']]);
-                $pdo->prepare('INSERT INTO PasswordResets (UserID, TokenHash, NewPasswordHash, ExpiresAt, RecordDateTime) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW())')
+                $pdo->prepare('DELETE FROM password_resets WHERE user_id = ? AND used_at IS NULL')->execute([$u['UserID']]);
+                $pdo->prepare('INSERT INTO password_resets (user_id, token_hash, new_password_hash, expires_at, record_datetime) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW())')
                     ->execute([$u['UserID'], hash('sha256', $token), password_hash($pw, PASSWORD_DEFAULT)]);
 
                 // --- PHP: build the confirmation link and email it ---
@@ -97,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <title>EventHub – Reset Password</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Inter:wght@300;400&display=swap" rel="stylesheet">
 <style>
 
   /* --- CSS: DESIGN TOKENS --- */
@@ -108,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     --field-border: #8a8a8a;
     --focus: #e0409a;
     --error: #c0262d;
-    --serif: "Playfair Display", "Times New Roman", serif;
+    --serif: Gloock, "Times New Roman", serif;
     --sans: "Inter", Arial, sans-serif;
   }
 
@@ -328,6 +329,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 .status.bad{color:var(--error)}
 .devlink{margin:14px 0 0;padding:10px 12px;border-radius:8px;background:#fff7e0;border:1px solid #e6cf85;font:400 11px var(--sans);word-break:break-all}
 </style>
+<link rel="icon" type="image/svg+xml" href="../Images/brand/logo-mark.svg">
 </head>
 <body>
 
@@ -341,7 +343,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </aside>
 
   <section class="panel">
-    <a class="brand" id="link-home" href="eventhub_landing.php">EventHub</a>
+    <a class="brand" id="link-home" href="eventhub_landing.php"><img src="../Images/brand/logo-full.svg" alt="EventHub" style="height:32px;width:auto;display:block"></a>
 
     <div class="form-wrap">
       <h1>Reset Password</h1>

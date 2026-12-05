@@ -38,8 +38,11 @@ const NOTIFICATION_OPTIONS = ['Email', 'Disabled', 'Order Updates', 'Promotional
 // ==============================================================
 
 // --- Session cookie: not readable by JavaScript, sent on same-site requests, HTTPS-only when available ---
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
-session_start();
+// CHANGED by Moses: each role (Admin / Organiser / Customer) now has its OWN session cookie (see Connect/session.php), so one
+// browser can be signed in as an Admin in one tab and a Customer in another. A page can set $EH_MODE before requiring this
+// file ('Guest' for sign-in / sign-up / reset pages, 'Admin' for the admin login); the default 'Auto' follows the last sign-in.
+require_once __DIR__ . '/../Connect/session.php';
+eh_session($EH_MODE ?? 'Auto');
 
 // --- Global error handler: logs the error, shows a friendly message (JSON for AJAX, HTML otherwise) ---
 set_exception_handler(function (Throwable $t) {
@@ -117,7 +120,7 @@ function current_user(): ?array {
     if ($cache !== false) return $cache;
     $cache = null;
     if (!empty($_SESSION['uid'])) {
-        $st = db()->prepare('SELECT UserID, Username, Email, Role, ProfileImg FROM Users WHERE UserID = ? AND IsActive = 1');
+        $st = db()->prepare('SELECT user_id AS UserID, username AS Username, email AS Email, CASE user_type WHEN \'Organiser\' THEN \'Organizer\' ELSE user_type END AS Role, profile_img AS ProfileImg FROM users WHERE user_id = ? AND status <> \'Suspended\'');   // CHANGED by Moses: Flagged users stay signed in (only Suspended is blocked, same rule as Connect/auth_check.php)
         $st->execute([$_SESSION['uid']]);
         $cache = $st->fetch() ?: null;
         if (!$cache) unset($_SESSION['uid']);
@@ -132,18 +135,44 @@ function require_login(): array {
     return $u;
 }
 
+// CHANGED by Moses (IsActive below): an admin can Flag a user as a warning; only Suspended stops sign-in.
 // --- FUNC: find_user_by_identity() — Finds a user by email OR username (used by sign-in and password reset) ---
 function find_user_by_identity(string $identity): ?array {
-    $st = db()->prepare('SELECT * FROM Users WHERE Email = ? OR Username = ? LIMIT 1');
+    $st = db()->prepare('SELECT user_id AS UserID, username AS Username, email AS Email, password_hash AS PasswordHash, (status <> \'Suspended\') AS IsActive, CASE user_type WHEN \'Organiser\' THEN \'Organizer\' ELSE user_type END AS Role FROM users WHERE email = ? OR username = ? LIMIT 1');
     $st->execute([$identity, $identity]);
     return $st->fetch() ?: null;
 }
 
+// --- FUNC: role_home() — ADDED by Moses: the page each user type lands on after signing in (landing page is for guests only) ---
+function role_home(string $type): string {
+    if ($type === 'Organiser') return '../Organiser/controller_organiser.php?cmd=MyEvents';
+    if ($type === 'Admin')     return '../Admin/controller_admin.php?cmd=Overview';
+    if ($type === 'Customer')  return '../Public/controller_public.php?cmd=Events';
+    return 'eventhub_landing.php';
+}
+
 // --- FUNC: log_in() — Starts a session for the user (new session ID prevents fixation) then goes to the home page ---
 function log_in(array $user): never {
-    session_regenerate_id(true);
-    $_SESSION['uid'] = (int)$user['UserID'];
-    redirect('eventhub_landing.php');
+    // CHANGED by Moses: open a brand-new session of the user's own role (new id = no session fixation, and the other
+    // roles' sessions in this browser stay untouched). Replaces session_regenerate_id().
+    $typeRow = db()->prepare('SELECT user_type FROM users WHERE user_id = ?');
+    $typeRow->execute([(string)$user['UserID']]);
+    eh_sign_in_as((string)($typeRow->fetchColumn() ?: 'Customer'));
+    $_SESSION['uid'] = (string)$user['UserID'];   // eventhub user ids are text like C007
+    // CHANGED by Moses: also sign the user in to the customer / organiser pages (Public, Organiser), which read
+    // these three values. One sign-in now works everywhere. logout.php already clears the whole session.
+    $row = db()->prepare('SELECT name, user_type FROM users WHERE user_id = ?');
+    $row->execute([$_SESSION['uid']]);
+    if ($r = $row->fetch()) {
+        $_SESSION['user_id']   = $_SESSION['uid'];
+        $_SESSION['user_type'] = $r['user_type'];
+        $_SESSION['name']      = $r['name'];
+        $_SESSION['last']      = time();
+    }
+    // CHANGED by Moses: go back to the page the visitor was trying to reach (only our own customer pages are allowed)
+    $next = (string)($_POST['next'] ?? $_GET['next'] ?? '');
+    if (preg_match('#^\.\./Public/controller_public\.php\?cmd=[A-Za-z]+(&id=[A-Za-z0-9]+)?$#', $next)) redirect($next);
+    redirect(role_home($_SESSION['user_type'] ?? ''));
 }
 
 // ==============================================================
