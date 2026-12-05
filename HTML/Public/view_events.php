@@ -1,4 +1,4 @@
-<?php // PUBLIC / view_events.php (HTML only). Needs: $list, $word, $category, $city, $when ?>
+<?php // PUBLIC / view_events.php (HTML only). Owner: Sasha. Needs: $list, $word, $category, $city, $when ?>
     <section class="wrap workflow-page">
       <div class="page-top"><span class="eyebrow">THE GOOD STUFF</span><h1>Discover events<span style="color:var(--coral)">.</span></h1><p>Find concerts, sport, theatre and experiences happening around you.</p></div>
 

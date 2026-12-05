@@ -1,5 +1,5 @@
 <?php
-// PUBLIC / view_event.php (HTML only). Needs: $event, $tiers, $speakers
+// PUBLIC / view_event.php (HTML only). Owner: Sasha. Needs: $event, $tiers, $speakers
 // The look of this page comes from the organiser: banner headline and tagline, two colours, the speakers.
 // Layout (in the spirit of a conference landing page): banner, date band, about, speakers, tickets.
 $main  = goodColour($event["theme_main"] ?? "", "#ed626b");

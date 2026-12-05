@@ -1,4 +1,4 @@
-<?php // PUBLIC / view_checkout.php (HTML only). Needs: $event, $tier, $chosen (seat labels), $total, $customer (name, email), $error ?>
+<?php // PUBLIC / view_checkout.php (HTML only). Owner: Sasha. Needs: $event, $tier, $chosen (seat labels), $total, $customer (name, email), $error ?>
     <section class="wrap workflow-page">
       <a class="workflow-back" href="controller_public.php?cmd=Seats&id=<?php echo h($event["event_id"]); ?>&tier=<?php echo h($tier["tier_id"]); ?>" style="display:inline-block;text-decoration:none">&larr; Back to seats</a>
       <div class="page-top"><span class="eyebrow">ALMOST THERE</span><h1>Checkout<span style="color:var(--coral)">.</span></h1><p>Check your details and review your order.</p></div>

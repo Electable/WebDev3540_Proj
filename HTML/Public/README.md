@@ -1,10 +1,23 @@
 # Public: customer pages
 
-Owner: Moses. Open `controller_public.php?cmd=<Name>`. Anyone can browse events; Seats, Checkout, Confirmation and My tickets need a
+Owner: **Sasha** (teammate). This folder is the whole customer booking pipeline: the signed-in customer browses events, opens one,
+chooses seats, checks out and pays, gets the confirmation, and finds the ticket under My tickets. Moses only made small edits inside it
+for the shared sign-in, the logo and the security token; each is marked `CHANGED by Moses` in the code.
+
+Open `controller_public.php?cmd=<Name>`. Anyone can browse events; Seats, Checkout, Confirmation and My tickets need a
 signed-in Customer (`Connect/auth_check.php` with `$need_type = "Customer"`).
 Demo login: ava.martin@mail.test / EventHub123!   After sign-in a Customer lands on Events.
 
 The home page itself is the Accts landing page (`Accts/eventhub_landing.php`); `cmd=Home` just forwards there.
+
+## The pipeline, step by step (owner: Sasha)
+
+```
+Events  ->  Event  ->  Seats  ->  Checkout / PlaceOrder  ->  Confirmation  ->  MyTickets
+browse      one event   pick seats   review and pay            order done        all my tickets
+```
+
+The shared pieces it relies on (database, orders, seats, sign-in check) live in `Connect/` (Moses) and `Accts/` (teammate).
 
 ## Pages (cmd) and what they do
 

@@ -1,6 +1,7 @@
 <?php
 // ==========================================================
 // PUBLIC / controller_public.php        (front controller, same idea as the lectures)
+// Owner: Sasha (customer booking pipeline: browse events > choose seats > checkout and pay > confirmation > My tickets).
 // The customer pages:  controller_public.php?cmd=Home
 // Anyone can look at events. Choosing seats, checkout and My tickets need a Customer login.
 // ==========================================================

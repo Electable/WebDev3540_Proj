@@ -1,3 +1,4 @@
+<?php // PUBLIC / view_bottom.php : footer of every customer page. Owner: Sasha. (Moses's marked edits: logo, CSRF include) ?>
   </main>
 
   <footer>

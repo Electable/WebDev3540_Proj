@@ -1,4 +1,4 @@
-<?php // PUBLIC / view_seats.php (HTML only). Needs: $event, $tiers, $layout, $taken, $chosen_tier ?>
+<?php // PUBLIC / view_seats.php (HTML only). Owner: Sasha. Needs: $event, $tiers, $layout, $taken, $chosen_tier ?>
     <section class="wrap workflow-page">
       <a class="workflow-back" href="controller_public.php?cmd=Event&id=<?php echo h($event["event_id"]); ?>" style="display:inline-block;text-decoration:none">&larr; Back to event</a>
 

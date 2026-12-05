@@ -1,6 +1,7 @@
 <?php
 // ==========================================================
 // PUBLIC / model_public.php        Tables: events, ticket_types, users (read only here)
+// Owner: Sasha (customer booking pipeline: browse events > choose seats > checkout and pay > confirmation > My tickets).
 // The customer pages only show events that are Published and have not happened yet.
 // Only SQL and small helper functions in here.
 // ==========================================================

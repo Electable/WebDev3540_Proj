@@ -1,4 +1,4 @@
-<?php // PUBLIC / view_tickets.php (HTML only). Needs: $mine (orders of the customer, each with seat_list and the event fields) ?>
+<?php // PUBLIC / view_tickets.php (HTML only). Owner: Sasha. Needs: $mine (orders of the customer, each with seat_list and the event fields) ?>
     <section class="wrap workflow-page">
       <div class="page-top"><span class="eyebrow">ALL IN ONE PLACE</span><h1>My tickets<span style="color:var(--coral)">.</span></h1><p>Your upcoming plans and booking details.</p></div>
 

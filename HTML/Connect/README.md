@@ -1,5 +1,7 @@
 # Connect: shared PHP for Public, Organiser and Admin
 
+Owner: Moses. The customer pages that use it (`Public/`, the booking pipeline) are owned by Sasha.
+
 Owner: Moses. Nothing here belongs to Accts or Ticket. Every file is a "must have": the three sections stop working without it.
 
 ```

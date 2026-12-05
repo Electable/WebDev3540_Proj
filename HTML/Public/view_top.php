@@ -1,5 +1,5 @@
 <?php
-// PUBLIC / view_top.php : the head and the top bar of every customer page.
+// PUBLIC / view_top.php : the head and the top bar of every customer page. Owner: Sasha.
 // Needs: $page_title, $active (the nav word that is highlighted)
 $type  = $_SESSION["user_type"] ?? "";
 $uname = $_SESSION["name"] ?? "";

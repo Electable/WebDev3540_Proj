@@ -32,13 +32,23 @@ Demo accounts (password `EventHub123!`):
 - **Signing out** returns to the landing page with the guest nav.
 - A `?next=` link (for example from a ticket page) takes priority after sign-in.
 
+## Who owns what
+
+| Area | Owner |
+|---|---|
+| Customer booking pipeline: browse events, event page, choose seats, checkout and pay, confirmation, My tickets (`Public/`, and the `Ticket/` prototype) | **Sasha** |
+| Organiser pages, Admin pages, shared backend and database script (`Organiser/`, `Admin/`, `Connect/`) | **Moses** |
+| Accounts: landing, sign in, sign up, profile, password reset (`Accts/`) | Teammate (Kieran) |
+
+Moses's edits inside other people's files are marked `CHANGED by Moses` in the code.
+
 ## Folder map (each of Connect, Public, Organiser and Admin has its own README.md)
 
 ```
 HTML/
   Accts/        Accounts: landing, sign in, sign up, profile, password reset, config.php, logout     (teammate)
-  Ticket/       Customer ticketing prototype                                                       (teammate)
-  Public/       Customer pages: events, event page, seats, checkout, confirmation, my tickets      (Moses)
+  Ticket/       Customer ticketing prototype                                                       (Sasha)
+  Public/       Customer pages: events, event page, seats, checkout, confirmation, my tickets      (Sasha)
   Organiser/    Organiser pages: my events, create event, dashboard, ticket types, seats, profile   (Moses)
   Admin/        Admin pages: overview, events, orders, users, payouts, reports, settings, audit      (Moses)
   Connect/      Shared PHP used by Public, Organiser and Admin                                      (Moses)
@@ -80,7 +90,7 @@ Every table has a text primary key, `record_datetime` and `created_by`. Pages pe
 ## How it was developed
 
 In the order it happened: the Phase 2 HTML pages were studied, the database was designed and exported from phpMyAdmin, the shared PHP in
-`Connect` was written, then the Organiser, Admin and Public sections, each tested in the browser on XAMPP. The Accts landing, sign-in and sign-up
+`Connect` was written, then the Organiser and Admin sections (the customer booking pipeline in `Public` is Sasha's), each tested in the browser on XAMPP. The Accts landing, sign-in and sign-up
 pages were then connected to the same database and given a consistent look (Gloock headings, Inter body, coral buttons). The full dated log is
 kept outside this folder in `_old-personal/WebDev3540_Moses-notes/`.
 

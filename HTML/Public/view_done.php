@@ -1,4 +1,4 @@
-<?php // PUBLIC / view_done.php (HTML only). The page after an order. Needs: $order, $event, $seat_list ?>
+<?php // PUBLIC / view_done.php (HTML only). Owner: Sasha. The page after an order. Needs: $order, $event, $seat_list ?>
     <section class="wrap workflow-page">
       <div class="confirmation-card">
         <div class="success-mark">&#10003;</div>
