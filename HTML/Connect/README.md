@@ -45,12 +45,4 @@ require_once "../Connect/models/model_events.php";
 Session keys (set at sign-in by `Accts/config.php`): `$_SESSION["user_id"]`, `["user_type"]`, `["name"]`, `["last"]` (time of last click).
 Cookies: `PHPSESSID` and `eventhub_tab` (last tab on Organiser My Events).
 
-## Rules
-
-Only PHP, HTML, CSS, JavaScript and SQL. Every query that uses input is a prepared statement. Models contain SQL only, never HTML.
-
-## session.php (multiple sign-ins at once)
-Each role has its own session cookie (`eh_admin`, `eh_organiser`, `eh_customer`, `eh_guest`), so one browser can be an Admin in one tab and a Customer or Organiser in another. Pages call `eh_session("Admin" | "Organiser" | "Customer" | "Guest" | "Public" | "Auto")` instead of `session_start()`. `auth_check.php` does this for you from `$need_type`. Sign out with `Connect/logout.php?r=Admin` (or Organiser / Customer): it ends only that role's sign-in. Admins never see the public landing page: it sends them to the Admin Overview, and signing out returns them to `Admin/login.php`.
-
-## Anti-forgery token (CSRF)
-`eh_csrf()` (session.php) makes one secret token per sign-in. `views/view_csrf.php` is included at the bottom of every Admin, Organiser and Customer page and adds the token as a hidden field to every POST form. `auth_check.php` rejects any POST without the right token (HTTP 403). If you add a new form to a protected page you do nothing extra; if you post from JavaScript, send `eh_csrf` with the data.
+en (HTTP 403). If you add a new form to a protected page you do nothing extra; if you post from JavaScript, send `eh_csrf` with the data.
