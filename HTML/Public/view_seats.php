@@ -24,7 +24,8 @@
 
             <div class="stage">STAGE</div>
             <div class="map-scroll">
-              <div class="pick-map">
+              <?php /* CHANGED by Moses: the grid has as many columns as the organiser chose (events.seats_per_row, default 10) */ $cols = max(1, (int) ($event["seats_per_row"] ?? 10)); ?>
+              <div class="pick-map" style="grid-template-columns:repeat(<?php echo $cols; ?>,minmax(28px,1fr));min-width:<?php echo $cols * 35; ?>px">
                 <?php foreach ($layout as $row) { foreach ($row as $label) { $isTaken = isset($taken[$label]); ?>
                   <label class="pick<?php echo $isTaken ? " taken" : ""; ?>" title="<?php echo h($label . ($isTaken ? " - taken" : "")); ?>">
                     <input type="checkbox" name="seats[]" value="<?php echo h($label); ?>"<?php echo $isTaken ? " disabled" : ""; ?>><span><?php echo h($label); ?></span>

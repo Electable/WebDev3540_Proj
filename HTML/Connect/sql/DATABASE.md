@@ -5,6 +5,8 @@ Every table has a unique ID (primary key; text such as `EV001`, a number for `pa
 
 ## users
 
+Owner: **Kieran (Accounts); Moses added the role and status columns**. Shared by all.
+
 Group: Shared (teammate + Moses). One row for every person: customer, organiser or admin. Holds the sign-in details.
 
 | Column | Type | Notes |
@@ -25,6 +27,8 @@ Group: Shared (teammate + Moses). One row for every person: customer, organiser 
 
 ## customers
 
+Owner: **Kieran**.
+
 Group: Teammate (Accts). Extra details for Customer users: billing address and purchase count.
 
 | Column | Type | Notes |
@@ -38,6 +42,8 @@ Group: Teammate (Accts). Extra details for Customer users: billing address and p
 | created_by | varchar(10) | default NULL, links to users.user_id |
 
 ## event_organizers
+
+Owner: **Planned for Moses ("Organisers"); the table was created in Kieran's Accts schema**. Used by Accts sign-up and profile.
 
 Group: Teammate (Accts). Extra details for Organiser users: organisation name, business contact, verification state.
 
@@ -55,6 +61,8 @@ Group: Teammate (Accts). Extra details for Organiser users: organisation name, b
 
 ## password_resets
 
+Owner: **Kieran**.
+
 Group: Teammate (Accts). Reset-password requests: the emailed token is stored hashed and expires.
 
 | Column | Type | Notes |
@@ -69,6 +77,8 @@ Group: Teammate (Accts). Reset-password requests: the emailed token is stored ha
 | created_by | varchar(10) | required, default 'system' |
 
 ## events
+
+Owner: **Sasha (customer-facing event data); Moses's Organiser pages create and edit rows**. Shared.
 
 Group: Organiser. Every event an organiser creates: title, category, date, venue, capacity, status (Draft, Pending, Published, Rejected, Cancelled), page design (headline, tagline, colours).
 
@@ -88,11 +98,14 @@ Group: Organiser. Every event an organiser creates: title, category, date, venue
 | start_time | time | default NULL |
 | venue | varchar(80) | default NULL |
 | capacity | int(11) | required |
+| seats_per_row | tinyint(3) unsigned | required, default 10 |
 | status | enum('Draft','Pending','Published','Rejected','Cancelled') | required, default 'Draft' |
 | record_datetime | datetime | required, default now |
 | created_by | varchar(10) | required, links to users.user_id |
 
 ## ticket_types
+
+Owner: **Sasha ("Tickets"); Moses's Organiser Ticket types page edits rows**. Shared.
 
 Group: Organiser. Ticket tiers of an event: name, price, quantity, how many sold, sales dates, visible or hidden.
 
@@ -114,6 +127,8 @@ Group: Organiser. Ticket tiers of an event: name, price, quantity, how many sold
 
 ## event_speakers
 
+Owner: **Moses (extra)**. Added for the organiser event form.
+
 Group: Organiser. Speakers / headliners shown on the public event page (photo file is Images/speakers/<speaker id>.jpg).
 
 | Column | Type | Notes |
@@ -127,6 +142,8 @@ Group: Organiser. Speakers / headliners shown on the public event page (photo fi
 | created_by | varchar(10) | required, default 'system' |
 
 ## organiser_preferences
+
+Owner: **Moses (extra)**.
 
 Group: Organiser. Email notification choices, time zone and default category of one organiser.
 
@@ -143,6 +160,8 @@ Group: Organiser. Email notification choices, time zone and default category of 
 | created_by | varchar(10) | required, links to users.user_id |
 
 ## orders
+
+Owner: **Sasha**.
 
 Group: Customer. One purchase: who bought, which event and tier, quantity, total, status (Paid, Refunded, Dispute).
 
@@ -161,6 +180,8 @@ Group: Customer. One purchase: who bought, which event and tier, quantity, total
 
 ## seats
 
+Owner: **Sasha**.
+
 Group: Customer. One row per taken seat (for example B2) of an order. A refund deletes the rows so the seat can be sold again.
 
 | Column | Type | Notes |
@@ -174,6 +195,8 @@ Group: Customer. One row per taken seat (for example B2) of an order. A refund d
 
 ## event_approvals
 
+Owner: **Moses (extra)**.
+
 Group: Admin. Approve / Reject / Unpublish decisions on an event, with the reason shown to the organiser.
 
 | Column | Type | Notes |
@@ -186,6 +209,8 @@ Group: Admin. Approve / Reject / Unpublish decisions on an event, with the reaso
 | created_by | varchar(10) | required, links to users.user_id |
 
 ## payouts
+
+Owner: **Moses (extra)**.
 
 Group: Admin. Money owed to an organiser after an event: amount, bank verified yes/no, status (Held, Ready, Released).
 
@@ -202,6 +227,8 @@ Group: Admin. Money owed to an organiser after an event: amount, bank verified y
 
 ## reports
 
+Owner: **Moses (extra)**.
+
 Group: Admin. Complaints about a user: reason, status (New, Open, Closed), note.
 
 | Column | Type | Notes |
@@ -216,6 +243,8 @@ Group: Admin. Complaints about a user: reason, status (New, Open, Closed), note.
 
 ## audit_log
 
+Owner: **Moses (extra)**.
+
 Group: Admin. Written by every action that changes data: who did what and when. Read-only in the Admin pages.
 
 | Column | Type | Notes |
@@ -227,6 +256,8 @@ Group: Admin. Written by every action that changes data: who did what and when. 
 | created_by | varchar(10) | required, links to users.user_id |
 
 ## admin_settings
+
+Owner: **Moses**. Common table (every project).
 
 Group: Admin. Key / value platform settings (session timeout, rules) and the landing page texts (group Landing).
 

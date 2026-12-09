@@ -118,4 +118,26 @@ function priceText($event) {
     if ((float) $event["price_from"] == 0) { return "Free"; }
     return "From " . h(money($event["price_from"]));
 }
+
+// ADDED by Moses (Public is Sasha's): the DEMO payment step. This only checks that the card details LOOK right so the
+// workflow feels real. Nothing is charged and NOTHING about the card is saved, logged or sent anywhere.
+// Returns "" if the details look fine, else the message to show.
+function cardProblem($name, $number, $expiry, $cvv) {
+    $digits = preg_replace("/\D/", "", (string) $number);
+    if (trim($name) === "" || strlen(trim($name)) > 60)       { return "Enter the name on the card."; }
+    if (strlen($digits) < 13 || strlen($digits) > 19)          { return "Enter a valid card number."; }
+    $sum = 0; $alt = false;                                    // Luhn check: the check every real card number passes
+    for ($i = strlen($digits) - 1; $i >= 0; $i--) {
+        $d = (int) $digits[$i];
+        if ($alt) { $d *= 2; if ($d > 9) { $d -= 9; } }
+        $sum += $d; $alt = !$alt;
+    }
+    if ($sum % 10 !== 0)                                       { return "That card number does not look right. Check it and try again."; }
+    if (!preg_match("#^(0[1-9]|1[0-2])\s*/\s*(\d{2})$#", trim((string) $expiry), $m)) { return "Enter the expiry date as MM/YY."; }
+    $endOfMonth = strtotime("20" . $m[2] . "-" . $m[1] . "-01 +1 month");
+    if ($endOfMonth <= time())                                 { return "That card has expired."; }
+    $need = (substr($digits, 0, 2) === "34" || substr($digits, 0, 2) === "37") ? 4 : 3;   // American Express has a 4 digit code
+    if (!preg_match("/^\d{" . $need . "}$/", trim((string) $cvv))) { return "Enter the " . $need . " digit security code."; }
+    return "";
+}
 ?>

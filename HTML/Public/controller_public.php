@@ -73,7 +73,7 @@ switch ($cmd) {
         if (!$event) { go("controller_public.php?cmd=Events&msg=" . urlencode("That event is not available.") . "&bad=1"); }
         $tiers = tiersOnSale($conn, $event["event_id"]);
         if (count($tiers) === 0) { back("controller_public.php?cmd=Event&id=" . $event["event_id"], "Tickets are not on sale right now.", true); }
-        $layout = seatLayout((int) $event["capacity"]);
+        $layout = eventLayout($event);   // CHANGED by Moses: the organiser can set seats per row
         $taken  = takenSeats($conn, $event["event_id"]);
         $chosen_tier = $_GET["tier"] ?? "";
         $page_title = "Choose your seats"; $active = "";
@@ -83,7 +83,9 @@ switch ($cmd) {
         break;
 
     // Checkout (POST from the seat page) shows the summary; PlaceOrder (POST) makes the order
+    // CHANGED by Moses: the flow is now Seats > Checkout (details) > Payment (card form, demo) > PlaceOrder > Confirmation
     case "Checkout":
+    case "Payment":
     case "PlaceOrder":
         $event = publicEvent($conn, $_POST["event_id"] ?? "");
         if (!$event) { go("controller_public.php?cmd=Events&msg=" . urlencode("That event is not available.") . "&bad=1"); }
@@ -107,22 +109,39 @@ switch ($cmd) {
         $customer = one($conn, "SELECT name, email FROM users WHERE user_id = ?", "s", [$me]);
         $error = "";
 
-        if ($cmd === "PlaceOrder") {
-            if (($_POST["terms"] ?? "") !== "1") {
-                $error = "Please tick the box to agree to the terms.";
-            } else {
+        // ADDED by Moses: the terms box is ticked on the Checkout page; Payment and PlaceOrder need it
+        $pay_error = ""; $pay_name = $customer["name"];
+        $show = $cmd;
+        if (($cmd === "Payment" || $cmd === "PlaceOrder") && ($_POST["terms"] ?? "") !== "1") {
+            $error = "Please tick the box to agree to the terms.";
+            $show = "Checkout";
+        }
+        if ($show === "PlaceOrder") {
+            // DEMO payment: check the card looks right, then book. The card details are never stored or logged.
+            $pay_name  = trim($_POST["card_name"] ?? "");
+            $pay_error = cardProblem($pay_name, $_POST["card_number"] ?? "", $_POST["card_expiry"] ?? "", $_POST["card_cvv"] ?? "");
+            if ($pay_error === "") {
                 $result = bookSeats($conn, $event, $tier["tier_id"], $me, $chosen);
                 if ($result["ok"]) {
+                    $_SESSION["pay_last4"] = substr(preg_replace("/\D/", "", $_POST["card_number"]), -4);   // shown once on the confirmation page, then forgotten
                     go("controller_public.php?cmd=Confirmation&id=" . urlencode($result["order_id"]));
                 }
                 back($seats_url . "&tier=" . $tier["tier_id"], $result["message"], true);
             }
+            $show = "Payment";                                  // card problem: show the card form again
         }
 
-        $page_title = "Checkout"; $active = "";
-        include "view_top.php";
-        include "view_checkout.php";
-        include "view_bottom.php";
+        if ($show === "Payment") {
+            $page_title = "Payment"; $active = "";
+            include "view_top.php";
+            include "view_payment.php";
+            include "view_bottom.php";
+        } else {
+            $page_title = "Checkout"; $active = "";
+            include "view_top.php";
+            include "view_checkout.php";
+            include "view_bottom.php";
+        }
         break;
 
     case "Confirmation":
@@ -130,6 +149,10 @@ switch ($cmd) {
         if (!$order || $order["customer_id"] !== $me) { back("controller_public.php?cmd=MyTickets", "That order was not found.", true); }
         $event = getEvent($conn, $order["event_id"]);
         $seat_list = seatsOfOrder($conn, $order["order_id"]);
+        // ADDED by Moses: details for the ticket card on the confirmation page
+        $ticket   = one($conn, "SELECT name FROM ticket_types WHERE tier_id = ?", "s", [$order["tier_id"]]);
+        $holder   = one($conn, "SELECT name, email FROM users WHERE user_id = ?", "s", [$me]);
+        $last4    = $_SESSION["pay_last4"] ?? ""; unset($_SESSION["pay_last4"]);
         $page_title = "Order confirmed"; $active = "";
         include "view_top.php";
         include "view_done.php";

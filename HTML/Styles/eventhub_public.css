@@ -293,12 +293,12 @@ nav a.on { color:var(--coral); }
 .pick input:checked + span { background:var(--coral); color:#fff; }
 .pick.taken span { background:#292624; color:#fff; opacity:.35; }
 .pick.taken input { cursor:not-allowed; }
-.map-scroll { max-height:520px; overflow-y:auto; }
+.map-scroll { max-height:520px; overflow-y:auto; overflow-x:auto; }   /* CHANGED by Moses: wide maps (many seats per row) scroll sideways */
 .ticket-item .status { display:inline-block; border-radius:99px; padding:3px 9px; font-size:8px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; background:#edf5ed; color:#477b4d; }
 .ticket-item .status.grey { background:#eeeceb; color:#77716c; }
 .ticket-item .status.bad { background:#fdeceb; color:#a3261f; }
 .checkout-form .readonly { background:var(--soft); }
-@media(max-width:500px) { .pick-map { grid-template-columns:repeat(5,1fr); } }
+@media(max-width:500px) { .pick-map { grid-template-columns:repeat(5,1fr) !important; } }   /* CHANGED by Moses: !important so phones still get 5 columns when the organiser sets a custom width */
 .ticket-item h3 a { color: inherit; text-decoration: none; }
 .ticket-item h3 a:hover { color: var(--coral); }
 .ticket-item .event-art { width: 100%; }
@@ -387,3 +387,21 @@ a.ev-tier:hover .ev-pick { background:var(--ev-main); color:var(--ev-on-main); }
 /* CHANGED by Moses: readability pass (toned down) */
 label{font-weight:600}
 input,select,textarea{font-size:13px}
+
+/* ADDED by Moses (customer pages are Sasha's): payment step and ticket card ------------------------------------ */
+.steps-line { color:#9a938d; font-size:11px; margin:0 0 22px; letter-spacing:.2px; }
+.steps-line b { color:#77716c; font-weight:600; }
+.steps-line b.on { color:var(--coral); }
+.pay-error { background:#fdeaeb; border:1px solid #f5c2c5; color:#b3262e; border-radius:8px; padding:11px 13px; font-size:11px; line-height:1.5; }
+.demo-note { background:var(--soft); border-radius:8px; padding:11px 13px; color:#77716c; font-size:10px; line-height:1.6; }
+.ticket-card { display:flex; text-align:left; margin:26px 0 6px; border:1px solid var(--line); border-radius:14px; background:#fff; box-shadow:var(--shadow); overflow:hidden; position:relative; }
+.ticket-main { flex:1; padding:22px 24px; }
+.ticket-main h2 { font:400 26px Gloock,Georgia,serif; margin:6px 0 16px; }
+.ticket-label { color:#9a938d; font-size:9px; letter-spacing:1.4px; text-transform:uppercase; }
+.ticket-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+.ticket-grid span { display:block; color:#9a938d; font-size:9px; letter-spacing:.6px; text-transform:uppercase; margin-bottom:3px; }
+.ticket-grid strong { font-size:12px; font-weight:600; }
+.ticket-stub { width:110px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; background:var(--coral); color:#fff; border-left:2px dashed rgba(255,255,255,.7); }
+.ticket-stub .ticket-label { color:rgba(255,255,255,.85); }
+.ticket-count { font:400 44px Gloock,Georgia,serif; line-height:1; }
+@media (max-width:600px) { .ticket-card { flex-direction:column; } .ticket-stub { width:auto; flex-direction:row; padding:12px; border-left:0; border-top:2px dashed rgba(255,255,255,.7); } .ticket-grid { grid-template-columns:1fr; } }

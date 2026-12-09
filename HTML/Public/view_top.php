@@ -24,7 +24,7 @@ if ($type === "") {
   <title><?php echo h($page_title); ?> - EventHub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../Styles/eventhub_public.css?v=17">
+  <link rel="stylesheet" href="../Styles/eventhub_public.css?v=20">
 <link rel="icon" type="image/svg+xml" href="../Images/brand/logo-mark.svg">
 </head>
 <body>

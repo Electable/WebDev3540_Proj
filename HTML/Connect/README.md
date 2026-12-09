@@ -56,3 +56,6 @@ Each role has its own session cookie (`eh_admin`, `eh_organiser`, `eh_customer`,
 
 ## Anti-forgery token (CSRF)
 `eh_csrf()` (session.php) makes one secret token per sign-in. `views/view_csrf.php` is included at the bottom of every Admin, Organiser and Customer page and adds the token as a hidden field to every POST form. `auth_check.php` rejects any POST without the right token (HTTP 403). If you add a new form to a protected page you do nothing extra; if you post from JavaScript, send `eh_csrf` with the data.
+
+## Seat booking safety (Topic 10)
+`bookSeats()` in `models/model_seats.php` is used by Sasha's checkout. Moses added: SERIALIZABLE isolation for the booking transaction, `SELECT ... FOR UPDATE` on the ticket type and the chosen seats, a 5 second lock wait, consistent lock order, and a clean "try again" on deadlock or timeout.

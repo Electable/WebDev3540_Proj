@@ -62,6 +62,8 @@ function checkEventForm($f, $CATEGORIES, $isNew) {
     if ($f["start_time"] === "")                         { $errors["start_time"] = "Choose a start time."; }
     if ($f["venue"] === "" || strlen($f["venue"]) > 80)  { $errors["venue"] = "Enter a venue (up to 80 characters)."; }
     if ($f["capacity"] < 1 || $f["capacity"] > 200000)   { $errors["capacity"] = "Capacity must be 1 or more."; }
+    // ADDED by Moses: seat map shape
+    if ($f["seats_per_row"] < 1 || $f["seats_per_row"] > 50) { $errors["seats_per_row"] = "Seats per row must be between 1 and 50."; }
     if ($isNew) {
         if ($f["tier_name"] === "" || strlen($f["tier_name"]) > 40) { $errors["tier_name"] = "Enter a ticket name."; }
         if ($f["tier_price"] < 0)                        { $errors["tier_price"] = "Price cannot be negative."; }
@@ -104,7 +106,7 @@ switch ($cmd) {
         } else {
             $prefs = getPrefs($conn, $me);
             $form = ["event_id" => "", "title" => "", "category" => $prefs["default_category"] ?? "", "description" => "",
-                     "event_date" => "", "start_time" => "", "venue" => "", "capacity" => "",
+                     "event_date" => "", "start_time" => "", "venue" => "", "capacity" => "", "seats_per_row" => 10,
                      "tier_name" => "General admission", "tier_price" => "", "tier_qty" => "",
                      "headline" => "", "tagline" => "", "lineup_title" => "", "theme_main" => "#ed626b", "theme_dark" => "#171615", "speakers" => []];
         }
@@ -125,6 +127,7 @@ switch ($cmd) {
             "start_time"  => $_POST["start_time"] ?? "",
             "venue"       => trim($_POST["venue"] ?? ""),
             "capacity"    => (int) ($_POST["capacity"] ?? 0),
+            "seats_per_row" => (int) ($_POST["seats_per_row"] ?? 10),
             "tier_name"   => trim($_POST["tier_name"] ?? ""),
             "tier_price"  => (float) ($_POST["tier_price"] ?? 0),
             "tier_qty"    => (int) ($_POST["tier_qty"] ?? 0),
@@ -144,9 +147,17 @@ switch ($cmd) {
         }
         $form["speakers"] = $slots;
         $isNew = ($event_id === "");
+        // ADDED by Moses: if the organiser typed rows and seats per row but no total, the total is rows x seats per row
+        $postedRows = (int) ($_POST["seat_rows"] ?? 0);
+        if ($form["capacity"] < 1 && $postedRows > 0 && $form["seats_per_row"] > 0) { $form["capacity"] = $postedRows * $form["seats_per_row"]; }
         if (!$isNew) { $event = myEvent($conn, $event_id, $me); if (!canEdit($event)) { go("controller_organiser.php?cmd=MyEvents"); } }
 
         $errors = checkEventForm($form, $CATEGORIES, $isNew);
+        // ADDED by Moses: when editing, sold seats and ticket types must still fit the new seat map
+        if (!$isNew && !isset($errors["capacity"]) && !isset($errors["seats_per_row"])) {
+            $problem = seatLayoutProblem($conn, $event_id, $form["capacity"], $form["seats_per_row"]);
+            if ($problem !== "") { $errors["capacity"] = $problem; }
+        }
         if (strlen($form["headline"]) > 80)     { $errors["headline"] = "Headline is too long (80 characters)."; }
         if (strlen($form["tagline"]) > 120)     { $errors["tagline"] = "Tagline is too long (120 characters)."; }
         if (strlen($form["lineup_title"]) > 60) { $errors["lineup_title"] = "Heading is too long (60 characters)."; }
@@ -177,11 +188,11 @@ switch ($cmd) {
         $time = $form["start_time"] . ":00";
         if (strlen($form["start_time"]) > 5) { $time = $form["start_time"]; }
         if ($isNew) {
-            $event_id = addEvent($conn, $me, $form["title"], $form["category"], $form["description"], $form["event_date"], $time, $form["venue"], $form["capacity"]);
+            $event_id = addEvent($conn, $me, $form["title"], $form["category"], $form["description"], $form["event_date"], $time, $form["venue"], $form["capacity"], $form["seats_per_row"]);
             addTier($conn, $event_id, $form["tier_name"], $form["tier_price"], $form["tier_qty"], "", $form["event_date"], $me);
             writeAudit($conn, "Created event", $form["title"]);
         } else {
-            updateEvent($conn, $event_id, $form["title"], $form["category"], $form["description"], $form["event_date"], $time, $form["venue"], $form["capacity"]);
+            updateEvent($conn, $event_id, $form["title"], $form["category"], $form["description"], $form["event_date"], $time, $form["venue"], $form["capacity"], $form["seats_per_row"]);
             writeAudit($conn, "Edited event", $form["title"]);
         }
 
@@ -260,12 +271,28 @@ switch ($cmd) {
     case "Seats":
         if ($nav_event === "") { go("controller_organiser.php?cmd=MyEvents&msg=" . urlencode("Create an event first.") . "&bad=1"); }
         $event  = myEvent($conn, $nav_event, $me);
-        $layout = seatLayout((int) $event["capacity"]);
+        $layout = eventLayout($event);
         $taken  = takenSeats($conn, $event["event_id"]);
         $page_title = "Seats"; $active = "Seats";
         include "view_top.php";
         include "view_seats.php";
         include "view_bottom.php";
+        break;
+
+    // ADDED by Moses: change the seat map (rows, seats per row, total) of an event, also after it is published.
+    // The total can go up or down but never below the seats already sold or the tickets already created.
+    case "SaveSeatLayout":
+        $event = myEvent($conn, $_POST["event_id"] ?? "", $me);
+        if ($event["status"] === "Cancelled") { go("controller_organiser.php?cmd=Seats&id=" . $event["event_id"] . "&msg=" . urlencode("A cancelled event cannot be changed.") . "&bad=1"); }
+        $perRow = (int) ($_POST["seats_per_row"] ?? 0);
+        $total  = (int) ($_POST["capacity"] ?? 0);
+        $rowsIn = (int) ($_POST["seat_rows"] ?? 0);
+        if ($total < 1 && $rowsIn > 0 && $perRow > 0) { $total = $rowsIn * $perRow; }
+        $problem = seatLayoutProblem($conn, $event["event_id"], $total, $perRow);
+        if ($problem !== "") { go("controller_organiser.php?cmd=Seats&id=" . $event["event_id"] . "&msg=" . urlencode($problem) . "&bad=1"); }
+        setSeatLayout($conn, $event["event_id"], $total, $perRow);
+        writeAudit($conn, "Changed seat map", $event["title"] . ": " . $total . " seats, " . $perRow . " per row");
+        go("controller_organiser.php?cmd=Seats&id=" . $event["event_id"] . "&msg=" . urlencode("Seat map saved: " . $total . " seats, " . $perRow . " per row."));
         break;
 
     case "TicketTypes":

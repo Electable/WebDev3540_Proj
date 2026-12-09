@@ -29,9 +29,17 @@ function err($errors, $name) {
               <option value="<?php echo h($c); ?>"<?php echo ($form["category"] === $c) ? " selected" : ""; ?>><?php echo h($c); ?></option>
             <?php } ?>
           </select><?php echo err($errors, "category"); ?></div>
-        <div class="field"><label for="capacity">Capacity</label>
+        <div class="field"><label for="capacity">Total seats (capacity)</label>
           <input type="number" id="capacity" name="capacity" min="1" value="<?php echo h($form["capacity"]); ?>"><?php echo err($errors, "capacity"); ?></div>
       </div>
+      <?php /* ADDED by Moses: the organiser shapes the seat map. Rows x seats per row = total seats; changing one updates the others. */ ?>
+      <div class="row">
+        <div class="field"><label for="seat_rows">Rows</label>
+          <input type="number" id="seat_rows" name="seat_rows" min="1" value="<?php echo ($form["capacity"] > 0 && ($form["seats_per_row"] ?? 10) > 0) ? (int) ceil($form["capacity"] / $form["seats_per_row"]) : ""; ?>"></div>
+        <div class="field"><label for="seats_per_row">Seats per row (columns)</label>
+          <input type="number" id="seats_per_row" name="seats_per_row" min="1" max="50" value="<?php echo h($form["seats_per_row"] ?? 10); ?>"><?php echo err($errors, "seats_per_row"); ?></div>
+      </div>
+      <p class="muted small" id="seatHint" style="margin:-6px 0 18px">Rows &times; seats per row = total seats. You can change this later on the Seats page.</p>
 
       <div class="field"><label for="description">Description</label>
         <textarea id="description" name="description" rows="4" maxlength="500"><?php echo h($form["description"]); ?></textarea><?php echo err($errors, "description"); ?></div>
@@ -192,4 +200,12 @@ function err($errors, $name) {
         else { row.querySelector(".sp-gone").disabled = false; row.style.display = "none"; }   // saved: mark for deletion
       });
       main.addEventListener("input", showTheme); dark.addEventListener("input", showTheme); showTheme();
+    
+      // ADDED by Moses: keep rows, seats per row and total seats in step with each other
+      (function () {
+        var rows = document.getElementById("seat_rows"), cols = document.getElementById("seats_per_row"), total = document.getElementById("capacity");
+        function fromRowsCols() { var r = parseInt(rows.value, 10), c = parseInt(cols.value, 10); if (r > 0 && c > 0) { total.value = r * c; } }
+        function fromTotal() { var t = parseInt(total.value, 10), c = parseInt(cols.value, 10); if (t > 0 && c > 0) { rows.value = Math.ceil(t / c); } }
+        rows.addEventListener("input", fromRowsCols); cols.addEventListener("input", fromTotal); total.addEventListener("input", fromTotal);
+      })();
     </script>

@@ -32,15 +32,52 @@ Demo accounts (password `EventHub123!`):
 - **Signing out** returns to the landing page with the guest nav.
 - A `?next=` link (for example from a ticket page) takes priority after sign-in.
 
-## Who owns what
+## Team and who owns what
 
-| Area | Owner |
+| Member | GitHub | Owns |
+|---|---|---|
+| Kieran Carr | [Electable](https://github.com/Electable) | Accounts: landing page, user registration, sign in, user profile, password reset (`Accts/`); tables `users`, `customers`, `password_resets` |
+| Oleksandr Bliumenfeld ("Sasha") | [Hehich1](https://github.com/Hehich1) | Customer ticketing pipeline: browse events, event page, choose seats, checkout and pay, confirmation, My tickets (`Public/`, `Ticket/` prototype); tables `events`, `ticket_types` (tickets), `seats`, `orders` |
+| Tertsegha Moses Kpughur-Tule | [Mosestule2003](https://github.com/Mosestule2003) | Organiser and Admin sections and the shared backend (`Organiser/`, `Admin/`, `Connect/`); tables `admin_settings` and `event_organizers` (the planned ones) plus the extra tables listed below |
+
+Every topic needs a user profile page and a registration / sign-in page: both are Kieran's (`Accts/`). Moses's edits inside other people's files are marked `CHANGED by Moses` in the code, and every Admin file starts with an `ADDED by Moses` note.
+
+### Table plan (agreed by the team) and what exists
+
+| Planned owner and table | In the finished database |
 |---|---|
-| Customer booking pipeline: browse events, event page, choose seats, checkout and pay, confirmation, My tickets (`Public/`, and the `Ticket/` prototype) | **Sasha** |
-| Organiser pages, Admin pages, shared backend and database script (`Organiser/`, `Admin/`, `Connect/`) | **Moses** |
-| Accounts: landing, sign in, sign up, profile, password reset (`Accts/`) | Teammate (Kieran) |
+| Kieran: Users | `users` (common table) |
+| Kieran: Customers | `customers` |
+| Kieran: Payments | **Not built as its own table.** The Payment page (Sasha's flow, added by Moses) is a demo card form; the payment is recorded as a `Paid` order in `orders` and no card details are stored. |
+| Sasha: Events and Event Details | `events` (event details are columns of the same table) |
+| Sasha: Seats | `seats` |
+| Sasha: Tickets | `ticket_types` |
+| Sasha: Orders | `orders` |
+| Moses: Admin Settings | `admin_settings` (common table) |
+| Moses: Organisers | `event_organizers` |
+| Extra tables added by Moses | `organiser_preferences` (Organiser Settings), `event_speakers` (speakers on the event form and page), `event_approvals` (Admin approves submitted events), `payouts` (Admin pays organisers), `reports` (Admin handles reports), `audit_log` (who did what) |
 
-Moses's edits inside other people's files are marked `CHANGED by Moses` in the code.
+### Extra features added by Moses beyond the plan
+
+- **Admin area** with its own sign-in page (`Admin/login.php`): Overview, Event approvals, Events, Orders (refunds), Users (suspend, flag), Payouts, Reports, Settings, Audit log.
+- **Organiser area**: My events, Create event, Dashboard, Ticket types, Seats, Profile, Settings.
+- **Role-based redirects** after sign-in, **one session per role** (Admin, Organiser and Customer can be open together), an idle **time-out** from `admin_settings`, and an **anti-forgery token** on every form.
+- **Seat-booking safety** for Sasha's checkout (see Topic 10 below).
+- **Payment step** in Sasha's customer flow: Seats, Checkout, Payment (demo card form, nothing is saved), then a confirmation page with a ticket card. See `Public/README.md`.
+- **Editable seat map** for organisers: rows, seats per row and total seats, on the event form and on the Seats page, with checks so sold seats and ticket types are never broken. See `Organiser/README.md`.
+- The EventHub logo and the New York skyline on the landing page.
+
+## Topic 10: Events and Ticketing Engine, advanced requirements
+
+| Requirement | How it is met |
+|---|---|
+| Relational database, SERIALIZABLE during critical transactions | `bookSeats()` in `Connect/models/model_seats.php` runs `SET TRANSACTION ISOLATION LEVEL SERIALIZABLE` and then one transaction for the order, the seats and the stock count |
+| Explicit row locking with `SELECT ... FOR UPDATE` | The ticket type row and the chosen seat rows are locked with `FOR UPDATE` before anything is written |
+| Short-lived timeouts so waiting does not pile up | `innodb_lock_wait_timeout = 5` seconds for the booking; a buyer who waits too long gets "Lots of people are booking right now, try again" |
+| Avoid deadlocks | Locks are always taken in the same order (ticket type, then the seats in sorted order); a deadlock or timeout is caught, rolled back and reported as "try again" |
+| Never sell a seat twice | A unique key on `(event_id, seat_label)` is a second safeguard. Tested with 30 buyers booking the same 8 seats at once: no seat was sold twice, ticket counts matched the orders, nobody got stuck. |
+
+This code is shared by Sasha's checkout (`Public/`); the safeguards were added by Moses and are marked in the code.
 
 ## Folder map (each of Connect, Public, Organiser and Admin has its own README.md)
 
@@ -95,23 +132,23 @@ The step-by-step development log is kept outside the project folder (see below).
 
 Full column list with data types: `Connect/sql/DATABASE.md`. Each table has a unique ID as primary key (text such as `EV001`, `O001`; a number for `password_resets`), `record_datetime` and `created_by`.
 
-| Table | What it holds | Pages that use it |
-|---|---|---|
-| users | Every person: customer, organiser, admin (shared) | Accts sign in, sign up, profile; Admin Users and User detail; Organiser Profile |
-| customers | Customer details (billing, purchases) | Accts sign up and profile |
-| event_organizers | Organiser business details | Accts sign up and profile |
-| password_resets | Password reset requests (hashed token, expiry) | Accts password reset |
-| events | Every event | Organiser My events, Create event, Dashboard; Public Events and Event; Admin Events |
-| ticket_types | Ticket types and prices per event | Organiser Ticket types; Public Event and Checkout |
-| event_speakers | Speakers and headliners | Organiser Create event; Public Event |
-| organiser_preferences | Organiser settings | Organiser Settings |
-| orders | Ticket orders | Public Checkout, Confirmation, My tickets; Organiser Dashboard; Admin Orders |
-| seats | Seat map and booked seats | Public Seats; Organiser Seats |
-| event_approvals | Admin decisions on submitted events | Admin Approvals |
-| payouts | Money paid out to organisers | Admin Payouts |
-| reports | Reports about users and events | Admin Reports, User detail |
-| audit_log | Who did what (Admin and Organiser actions such as created event, refund, approval, payout, status change) | Admin Audit log |
-| admin_settings | Site settings (time-out, fees and others, shared) | Admin Settings; `Connect/auth_check.php` |
+| Table | Owner | What it holds | Pages that use it |
+|---|---|---|---|
+| users | Kieran | Every person: customer, organiser, admin (shared) | Accts sign in, sign up, profile; Admin Users and User detail; Organiser Profile |
+| customers | Kieran | Customer details (billing, purchases) | Accts sign up and profile |
+| event_organizers | Moses (planned) | Organiser business details | Accts sign up and profile |
+| password_resets | Kieran | Password reset requests (hashed token, expiry) | Accts password reset |
+| events | Sasha | Every event | Organiser My events, Create event, Dashboard; Public Events and Event; Admin Events |
+| ticket_types | Sasha | Ticket types and prices per event | Organiser Ticket types; Public Event and Checkout |
+| event_speakers | Moses (extra) | Speakers and headliners | Organiser Create event; Public Event |
+| organiser_preferences | Moses (extra) | Organiser settings | Organiser Settings |
+| orders | Sasha | Ticket orders | Public Payment, Confirmation, My tickets; Organiser Dashboard; Admin Orders |
+| seats | Sasha | Seat map and booked seats | Public Seats; Organiser Seats |
+| event_approvals | Moses (extra) | Admin decisions on submitted events | Admin Approvals |
+| payouts | Moses (extra) | Money paid out to organisers | Admin Payouts |
+| reports | Moses (extra) | Reports about users and events | Admin Reports, User detail |
+| audit_log | Moses (extra) | Who did what (Admin and Organiser actions such as created event, refund, approval, payout, status change) | Admin Audit log |
+| admin_settings | Moses | Site settings (time-out, fees and others, shared) | Admin Settings; `Connect/auth_check.php` |
 
 Relationships: orders belong to a customer and a ticket type; ticket types, speakers, seats and approvals belong to an event; events belong to an organiser (a user); payouts belong to an organiser. 28 foreign keys keep this consistent.
 
@@ -122,7 +159,7 @@ Every section has one controller (`controller_*.php`) that reads `?cmd=`, checks
 | Section | Pages (`cmd`) | Who can open it |
 |---|---|---|
 | Accounts (`Accts/`) | Landing, Sign in, Sign up, Profile, Password reset | Everyone; Profile needs sign-in |
-| Customer (`Public/`) | Events, Event, Seats, Checkout, Confirmation, My tickets | Events and Event: everyone; the rest: Customer |
+| Customer (`Public/`) | Events, Event, Seats, Checkout, Payment, Confirmation, My tickets | Events and Event: everyone; the rest: Customer |
 | Organiser (`Organiser/`) | My events, Create event, Dashboard, Ticket types, Seats, Profile, Settings | Organiser |
 | Admin (`Admin/`) | Sign in, Overview, Approvals, Events, Orders, Users, User detail, Payouts, Reports, Settings, Audit log | Admin |
 

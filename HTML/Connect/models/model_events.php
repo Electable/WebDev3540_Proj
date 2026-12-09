@@ -32,18 +32,23 @@ function getEvent($conn, $event_id) {
                        WHERE e.event_id = ?", "s", [$event_id]);
 }
 
-function addEvent($conn, $organiser_id, $title, $category, $description, $date, $time, $venue, $capacity) {
+function addEvent($conn, $organiser_id, $title, $category, $description, $date, $time, $venue, $capacity, $perRow = 10) {
     $id = nextId($conn, "events", "event_id", "EV");
-    run($conn, "INSERT INTO events (event_id, organiser_id, title, category, description, event_date, start_time, venue, capacity, status, created_by)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Draft', ?)",
-        "ssssssssis", [$id, $organiser_id, $title, $category, $description, $date, $time, $venue, $capacity, $organiser_id]);
+    run($conn, "INSERT INTO events (event_id, organiser_id, title, category, description, event_date, start_time, venue, capacity, seats_per_row, status, created_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Draft', ?)",
+        "ssssssssiis", [$id, $organiser_id, $title, $category, $description, $date, $time, $venue, $capacity, $perRow, $organiser_id]);
     return $id;
 }
 
-function updateEvent($conn, $event_id, $title, $category, $description, $date, $time, $venue, $capacity) {
-    run($conn, "UPDATE events SET title = ?, category = ?, description = ?, event_date = ?, start_time = ?, venue = ?, capacity = ?
+function updateEvent($conn, $event_id, $title, $category, $description, $date, $time, $venue, $capacity, $perRow = 10) {
+    run($conn, "UPDATE events SET title = ?, category = ?, description = ?, event_date = ?, start_time = ?, venue = ?, capacity = ?, seats_per_row = ?
                 WHERE event_id = ?",
-        "ssssssis", [$title, $category, $description, $date, $time, $venue, $capacity, $event_id]);
+        "ssssssiis", [$title, $category, $description, $date, $time, $venue, $capacity, $perRow, $event_id]);
+}
+
+// ADDED by Moses: change only the seat map (number of seats and seats per row) of an event, any time before it is cancelled
+function setSeatLayout($conn, $event_id, $capacity, $perRow) {
+    run($conn, "UPDATE events SET capacity = ?, seats_per_row = ? WHERE event_id = ?", "iis", [$capacity, $perRow, $event_id]);
 }
 
 // saveEventPage(): the look of the public event page (headline, tagline, line-up heading, two colours)

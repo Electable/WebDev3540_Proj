@@ -292,7 +292,7 @@ CREATE TABLE `password_resets` (
 -- Group   : Organiser
 -- Purpose : Every event an organiser creates: title, category, date, venue, capacity, status (Draft, Pending, Published, Rejected, Cancelled), page design (headline, tagline, colours).
 -- Used by : Organiser My Events, Create event, Dashboard; Public events and event page; Admin Events, Overview; landing page
--- Columns : event_id, organiser_id, title, headline, tagline, lineup_title, theme_main, theme_dark, category, description, event_date, start_time, venue, capacity, status, record_datetime, created_by
+-- Columns : event_id, organiser_id, title, headline, tagline, lineup_title, theme_main, theme_dark, category, description, event_date, start_time, venue, capacity, seats_per_row, status, record_datetime, created_by
 
 CREATE TABLE `events` (
   `event_id` varchar(10) NOT NULL,
@@ -309,6 +309,7 @@ CREATE TABLE `events` (
   `start_time` time DEFAULT NULL,
   `venue` varchar(80) DEFAULT NULL,
   `capacity` int(11) NOT NULL,
+  `seats_per_row` tinyint(3) unsigned NOT NULL DEFAULT 10,   -- ADDED by Moses: columns of the seat map (rows = capacity / seats_per_row, rounded up)
   `status` enum('Draft','Pending','Published','Rejected','Cancelled') NOT NULL DEFAULT 'Draft',
   `record_datetime` datetime NOT NULL DEFAULT current_timestamp(),
   `created_by` varchar(10) NOT NULL,

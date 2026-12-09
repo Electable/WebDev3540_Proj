@@ -13,8 +13,8 @@ The home page itself is the Accts landing page (`Accts/eventhub_landing.php`); `
 ## The pipeline, step by step (owner: Sasha)
 
 ```
-Events  ->  Event  ->  Seats  ->  Checkout / PlaceOrder  ->  Confirmation  ->  MyTickets
-browse      one event   pick seats   review and pay            order done        all my tickets
+Events  ->  Event  ->  Seats  ->  Checkout  ->  Payment  ->  Confirmation  ->  MyTickets
+browse      one event   pick seats   your details   card form    ticket + receipt   all my tickets
 ```
 
 The shared pieces it relies on (database, orders, seats, sign-in check) live in `Connect/` (Moses) and `Accts/` (teammate).
@@ -25,9 +25,10 @@ The shared pieces it relies on (database, orders, seats, sign-in check) live in 
 |---|---|---|
 | Events | view_events.php | Browse and filter published events |
 | Event | view_event.php | One event: banner, about, line-up, ticket types |
-| Seats | view_seats.php | Pick seats on the seat map |
-| Checkout, PlaceOrder | view_checkout.php | Review and pay (creates the order, books the seats) |
-| Confirmation | view_done.php | Order confirmation |
+| Seats | view_seats.php | Pick seats on the seat map (as many columns as the organiser chose) |
+| Checkout | view_checkout.php | Check details, review the order, agree to the terms |
+| Payment, PlaceOrder | view_payment.php | Enter card details (demo), pay: this creates the order and books the seats |
+| Confirmation | view_done.php | Payment successful, ticket card with seats, venue, order number |
 | MyTickets | view_tickets.php | Orders and tickets of the signed-in customer |
 
 ## Files
@@ -42,6 +43,14 @@ Public/
 ```
 
 Shared SQL (events, orders, seats, speakers, landing) comes from `Connect/models/`. Style: `Styles/eventhub_public.css`.
+
+## The payment step (demo)
+
+Added by Moses at the team's request so the workflow feels complete: after Checkout the customer sees a card form (name, card number, expiry, security code). `cardProblem()` in `model_public.php` only checks that the details *look* right (card number passes the Luhn check, expiry in the future, 3 or 4 digit code). **Nothing is charged and no card detail is ever saved, logged or sent anywhere**; only the last 4 digits are shown once on the confirmation page (kept in the session for that one page view). The confirmation page then shows the success message and a ticket card (event, date, venue, ticket type, seats, holder, order number, total). Test card: `4242 4242 4242 4242`, any future expiry, any 3 digit code.
+
+## Seat booking and concurrency
+
+Placing an order calls `bookSeats()` (`Connect/models/model_seats.php`): one SERIALIZABLE transaction with `SELECT ... FOR UPDATE` row locks and a short lock timeout, so two customers can never get the same seat. The safeguards were added by Moses; the checkout pages are Sasha's.
 
 ## Good to know
 

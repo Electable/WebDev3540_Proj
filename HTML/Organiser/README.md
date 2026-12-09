@@ -34,3 +34,7 @@ Shared SQL (events, tickets, orders, seats, users, speakers, approvals) comes fr
 - Events publish straight away (no admin approval); an admin can still Unpublish or Cancel one later.
 - Cover pictures are files named after the event id (`Images/events/EV101.jpg`); speaker photos use `Images/speakers/SP001.jpg`.
 - Every change writes a row to `audit_log`.
+
+## Seat map (rows and seats per row)
+
+Added by Moses. On **Create event / Edit event** the organiser sets *Rows*, *Seats per row (columns)* and *Total seats*; the three fields update each other (rows x seats per row = total). On the **Seats** page the same three fields are in a *Change the seat map* box and work at any time before the event is cancelled, also after it is published. The change is refused (with the reason) if a seat that is already sold would no longer exist on the new map, or if the ticket types already add up to more tickets than the new number of seats (`seatLayoutProblem()` in `Connect/models/model_seats.php`). The customer seat map shows the same number of columns. The choice is stored in `events.seats_per_row`; `capacity` is the total.
