@@ -81,23 +81,74 @@ Moses's work is marked in the code so it is easy to tell from the teammates' fil
 
 The step-by-step development log is kept outside the project folder (see below).
 
-## Database (`eventhub`, 15 tables)
+## Project requirements (Part 3) and where each one is met
 
-Shared with Accts: `users`, `customers`, `event_organizers`, `password_resets`. Events side: `events`, `ticket_types`, `seats`,
-`orders`, `event_speakers`. Admin side: `event_approvals`, `payouts`, `reports`, `audit_log`, `admin_settings`, `organiser_preferences`.
-Every table has a text primary key, `record_datetime` and `created_by`. Pages per table: users (sign in, Admin Users, Organiser Profile), events (Organiser, Public, Admin Events), ticket_types (Organiser Ticket types, Public checkout), orders (Public, Admin Orders), event_approvals / payouts / reports / audit_log / admin_settings / organiser_preferences (Admin and Organiser pages).
+| Requirement | Where |
+|---|---|
+| Database with tables and correct data types | MySQL database `eventhub`, script `Connect/sql/eventhub_full.sql`, every column and type listed in `Connect/sql/DATABASE.md` |
+| 10 tables, including `users` and `admin_settings` | 15 tables (list below) |
+| Every record has a unique ID, record date/time and created by | Every table has a unique primary key, `record_datetime` and `created_by` |
+| Every table linked to the web pages | Table-by-table list below |
+| Session control and cookies | One session per role (`Connect/session.php`), idle time-out from `admin_settings` (`Connect/auth_check.php`), anti-forgery token on forms, cookies for the session, the last role used and the Organiser's chosen tab |
+
+## Database structure (`eventhub`, 15 tables)
+
+Full column list with data types: `Connect/sql/DATABASE.md`. Each table has a unique ID as primary key (text such as `EV001`, `O001`; a number for `password_resets`), `record_datetime` and `created_by`.
+
+| Table | What it holds | Pages that use it |
+|---|---|---|
+| users | Every person: customer, organiser, admin (shared) | Accts sign in, sign up, profile; Admin Users and User detail; Organiser Profile |
+| customers | Customer details (billing, purchases) | Accts sign up and profile |
+| event_organizers | Organiser business details | Accts sign up and profile |
+| password_resets | Password reset requests (hashed token, expiry) | Accts password reset |
+| events | Every event | Organiser My events, Create event, Dashboard; Public Events and Event; Admin Events |
+| ticket_types | Ticket types and prices per event | Organiser Ticket types; Public Event and Checkout |
+| event_speakers | Speakers and headliners | Organiser Create event; Public Event |
+| organiser_preferences | Organiser settings | Organiser Settings |
+| orders | Ticket orders | Public Checkout, Confirmation, My tickets; Organiser Dashboard; Admin Orders |
+| seats | Seat map and booked seats | Public Seats; Organiser Seats |
+| event_approvals | Admin decisions on submitted events | Admin Approvals |
+| payouts | Money paid out to organisers | Admin Payouts |
+| reports | Reports about users and events | Admin Reports, User detail |
+| audit_log | Who did what (Admin and Organiser actions such as created event, refund, approval, payout, status change) | Admin Audit log |
+| admin_settings | Site settings (time-out, fees and others, shared) | Admin Settings; `Connect/auth_check.php` |
+
+Relationships: orders belong to a customer and a ticket type; ticket types, speakers, seats and approvals belong to an event; events belong to an organiser (a user); payouts belong to an organiser. 28 foreign keys keep this consistent.
+
+## Structure of the webpages
+
+Every section has one controller (`controller_*.php`) that reads `?cmd=`, checks the session, calls the models and includes a view. Pages are `view_*.php` files wrapped by a shared `view_top.php` and `view_bottom.php`.
+
+| Section | Pages (`cmd`) | Who can open it |
+|---|---|---|
+| Accounts (`Accts/`) | Landing, Sign in, Sign up, Profile, Password reset | Everyone; Profile needs sign-in |
+| Customer (`Public/`) | Events, Event, Seats, Checkout, Confirmation, My tickets | Events and Event: everyone; the rest: Customer |
+| Organiser (`Organiser/`) | My events, Create event, Dashboard, Ticket types, Seats, Profile, Settings | Organiser |
+| Admin (`Admin/`) | Sign in, Overview, Approvals, Events, Orders, Users, User detail, Payouts, Reports, Settings, Audit log | Admin |
+
+The folder map above shows where every file lives, and each section folder has its own README.
 
 ## How it was developed
 
-In the order it happened: the Phase 2 HTML pages were studied, the database was designed and exported from phpMyAdmin, the shared PHP in
-`Connect` was written, then the Organiser and Admin sections (the customer booking pipeline in `Public` is Sasha's), each tested in the browser on XAMPP. The Accts landing, sign-in and sign-up
-pages were then connected to the same database and given a consistent look (Gloock headings, Inter body, coral buttons). The full dated log is
-kept outside this folder in `_old-personal/WebDev3540_Moses-notes/`.
+1. **Design first.** The Phase 2 HTML pages were studied and turned into a list of pages per role, then the database was designed: one table per kind of thing, a text ID, `record_datetime` and `created_by` on every table, and foreign keys between them. It was built and tested in phpMyAdmin, then exported to one script.
+2. **Shared backend.** `Connect/` was written first: one database connection, small helpers that only use prepared statements, one model file per group of tables (SQL only), and the sign-in check.
+3. **Sections.** The Organiser and Admin sections were built on that backend using one pattern: controller (`?cmd=`), models (SQL), views (HTML). The customer booking pipeline in `Public` is Sasha's and the account pages in `Accts` are the other teammate's. All sections share one `users` table and one sign-in.
+4. **Connecting everything.** The sign-in sends each person to their own zone, each role gets its own session so Admin, Organiser and Customer can be open in one browser at once, and every form carries an anti-forgery token.
+5. **Testing.** Every page, filter, form and button was tested in the browser on XAMPP with seeded accounts for each role, and every PHP file was syntax-checked.
+6. **Look.** One look across the site: Gloock headings, Inter body, coral buttons, and the EventHub logo (`Images/brand/`).
 
 ## Tools and languages
 
-PHP 8 (procedural mysqli and PDO for Accts, prepared statements, sessions, cookies), MySQL / MariaDB, HTML, CSS, JavaScript (menus, pop-ups, carousels).
-XAMPP, phpMyAdmin and a browser. No frameworks or libraries.
+- **Languages:** PHP 8 (mysqli for Connect, PDO for Accts, prepared statements, sessions and cookies), SQL (MySQL / MariaDB), HTML, CSS, JavaScript (menus, pop-ups, carousels).
+- **Tools:** XAMPP (Apache + MySQL), phpMyAdmin, a web browser, Git and GitHub. No frameworks or libraries.
+
+## Required tools and setup to deploy
+
+1. Install **XAMPP** (PHP 8 or newer, Apache, MySQL/MariaDB) and start **Apache** and **MySQL** in the control panel.
+2. Copy the project folder into `C:\xampp\htdocs\`.
+3. Open **phpMyAdmin** (`http://localhost/phpmyadmin`), choose Import, and import `Connect/sql/eventhub_full.sql`. It creates the database `eventhub`, all 15 tables and the sample data.
+4. Check the database login: the defaults are user `root`, no password. If yours differ, change them in `Connect/db.php` and in `Accts/config.php`.
+5. Open `http://localhost/<project folder>/HTML/Accts/eventhub_landing.php`. Sign in with the demo accounts at the top of this file (password `EventHub123!`); the Admin signs in at `Admin/login.php`.
 
 ## Signing in as several roles at once
 Admin, Organiser and Customer sign-ins use separate session cookies, so you can be signed in as all three in different tabs of one browser. Details: `Connect/README.md` (session.php).

@@ -255,7 +255,7 @@ INSERT INTO `event_organizers` (`organizer_id`,`user_id`,`organization_name`,`bu
 -- Group   : Teammate (Accts)
 -- Purpose : Reset-password requests: the emailed token is stored hashed and expires.
 -- Used by : Accts eventhub_passReset.php
--- Columns : reset_id, user_id, token_hash, new_password_hash, expires_at, used_at, record_datetime
+-- Columns : reset_id, user_id, token_hash, new_password_hash, expires_at, used_at, record_datetime, created_by
 
 CREATE TABLE `password_resets` (
   `reset_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -265,6 +265,7 @@ CREATE TABLE `password_resets` (
   `expires_at` datetime NOT NULL,
   `used_at` datetime DEFAULT NULL,
   `record_datetime` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_by` varchar(10) NOT NULL DEFAULT 'system',   -- ADDED by Moses: every table needs created_by (project requirement); default so the teammate's INSERT still works
   PRIMARY KEY (`reset_id`),
   UNIQUE KEY `token_hash` (`token_hash`),
   KEY `user_id` (`user_id`),
@@ -426,7 +427,7 @@ INSERT INTO `ticket_types` (`tier_id`,`event_id`,`name`,`price`,`quantity`,`sold
 -- Group   : Organiser
 -- Purpose : Speakers / headliners shown on the public event page (photo file is Images/speakers/<speaker id>.jpg).
 -- Used by : Organiser event form; Public event page
--- Columns : speaker_id, event_id, name, role, sort_order
+-- Columns : speaker_id, event_id, name, role, sort_order, record_datetime, created_by
 
 CREATE TABLE `event_speakers` (
   `speaker_id` varchar(10) NOT NULL,
@@ -434,6 +435,8 @@ CREATE TABLE `event_speakers` (
   `name` varchar(60) NOT NULL,
   `role` varchar(60) DEFAULT NULL,
   `sort_order` tinyint(4) NOT NULL DEFAULT 0,
+  `record_datetime` datetime NOT NULL DEFAULT current_timestamp(),
+  `created_by` varchar(10) NOT NULL DEFAULT 'system',
   PRIMARY KEY (`speaker_id`),
   KEY `event_id` (`event_id`),
   CONSTRAINT `event_speakers_ibfk_1` FOREIGN KEY (`event_id`) REFERENCES `events` (`event_id`) ON DELETE CASCADE
@@ -471,6 +474,8 @@ INSERT INTO `event_speakers` (`speaker_id`,`event_id`,`name`,`role`,`sort_order`
   ('SP028','EV117','Zainab Yusuf','Vocals','1'),
   ('SP029','EV119','Luc Moreau','Head sommelier','0'),
   ('SP030','EV120','Mara Singh','Featured artist','0');
+-- each seeded speaker was created by the organiser who owns the event
+UPDATE `event_speakers` s JOIN `events` e ON e.event_id = s.event_id SET s.created_by = e.organiser_id;
 
 
 -- ---- TABLE: organiser_preferences ----

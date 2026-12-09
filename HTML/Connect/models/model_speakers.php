@@ -11,10 +11,11 @@ function speakersOf($conn, $event_id) {
     return rows($conn, "SELECT * FROM event_speakers WHERE event_id = ? ORDER BY sort_order, speaker_id", "s", [$event_id]);
 }
 
-function addSpeaker($conn, $event_id, $name, $role, $order) {
+// CHANGED by Moses: also stores created_by (the signed-in organiser). WHY: every table needs a created_by column.
+function addSpeaker($conn, $event_id, $name, $role, $order, $by = "system") {
     $id = nextId($conn, "event_speakers", "speaker_id", "SP");
-    run($conn, "INSERT INTO event_speakers (speaker_id, event_id, name, role, sort_order) VALUES (?, ?, ?, ?, ?)",
-        "ssssi", [$id, $event_id, $name, $role, $order]);
+    run($conn, "INSERT INTO event_speakers (speaker_id, event_id, name, role, sort_order, created_by) VALUES (?, ?, ?, ?, ?, ?)",
+        "ssssis", [$id, $event_id, $name, $role, $order, $by]);
     return $id;
 }
 

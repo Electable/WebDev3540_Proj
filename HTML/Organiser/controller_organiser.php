@@ -193,7 +193,7 @@ switch ($cmd) {
             $sid = in_array($sp["speaker_id"], $mine_ids) ? $sp["speaker_id"] : "";
             if ($sid !== "" && ($sp["remove"] || $sp["name"] === "")) { deleteSpeaker($conn, $sid, $event_id); continue; }
             if ($sp["name"] === "") { continue; }
-            if ($sid === "") { $sid = addSpeaker($conn, $event_id, $sp["name"], $sp["role"], $i); }
+            if ($sid === "") { $sid = addSpeaker($conn, $event_id, $sp["name"], $sp["role"], $i, $me); }
             else             { updateSpeaker($conn, $sid, $event_id, $sp["name"], $sp["role"], $i); }
             saveSpeakerPhoto($sid, ["name" => $_FILES["sp_photo"]["name"][$i] ?? "", "tmp_name" => $_FILES["sp_photo"]["tmp_name"][$i] ?? "",
                                     "error" => $_FILES["sp_photo"]["error"][$i] ?? UPLOAD_ERR_NO_FILE]);
